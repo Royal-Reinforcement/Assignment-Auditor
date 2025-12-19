@@ -85,7 +85,7 @@ with tabs[0]: # Escapia
         ea_df['Remove'] = ea_df.apply(lambda row: list(set(row['Assignments_Escapia']) - set(row['Assignments_Liaisons'])), axis=1)
         ea_df['Add']    = ea_df.apply(lambda row: list(set(row['Assignments_Liaisons']) - set(row['Assignments_Escapia'])), axis=1)
 
-        st.subheader('Audit')
+        st.header('Audit')
         st.dataframe(ea_df, hide_index=True)
 
 
@@ -106,32 +106,89 @@ with tabs[0]: # Escapia
 
             adf                 = pd.read_csv(file)
             adf['Unit_Code']    = adf['Property Name'].str.extract(r'\(([^)]+)\)')
-            adf                 = adf[['Unit_Code','Default Inspectors','Default Maintenance']]
+            adf                 = adf[['Unit_Code','Tags','Default Inspectors','Default Maintenance']]
+            adf['Tags']         = adf['Tags'].str.split(',').apply(lambda x: [item.strip() for item in x] if isinstance(x, list) else [])
             adf['Inspectors']   = adf['Default Inspectors'].str.split(',').apply(lambda x: [item.strip() for item in x] if isinstance(x, list) else [])
             adf['Maintenance']  = adf['Default Maintenance'].str.split(',').apply(lambda x: [item.strip() for item in x] if isinstance(x, list) else [])
-            adf['Assignments']  = adf['Inspectors'] + adf['Maintenance']
-            adf['Assignments']  = adf['Assignments'].apply(lambda x: list(set(x)))
-            adf['Assignments']  = adf['Assignments'].apply(lambda items: [x for x in items if x != ".Maintenance Dispatcher"])
-            adf['Assignments']  = adf['Assignments'].apply(lambda items: [x for x in items if x != ".Inspector Dispatcher"])
-            adf['Assignments']  = adf['Assignments'].apply(lambda lst: [re.sub(r'\s+', ' ', x).strip() for x in lst])
-            adf                 = adf[['Unit_Code', 'Assignments']]
 
-            temp_df                 = df.copy()
-            temp_df['Assignments']  = temp_df['Assignments'].apply(lambda x: [item for item in x if ' ' in item])
-
-            ea_df = pd.merge(temp_df, adf, on='Unit_Code', suffixes=('_Liaisons', '_Breezeway'))
-            ea_df['Match'] = ea_df.apply(lambda row: set(row['Assignments_Liaisons']) == set(row['Assignments_Breezeway']), axis=1)
-
-            ea_df = ea_df[ea_df['Match'] == False]
-            ea_df = ea_df.drop(['Match'], axis=1)
+            st.header('Audit')
 
 
-            ea_df['Remove'] = ea_df.apply(lambda row: list(set(row['Assignments_Breezeway']) - set(row['Assignments_Liaisons'])), axis=1)
-            ea_df['Add']    = ea_df.apply(lambda row: list(set(row['Assignments_Liaisons']) - set(row['Assignments_Breezeway'])), axis=1)
 
-            st.subheader('Audit')
-            st.dataframe(ea_df, hide_index=True)
+            st.subheader('Default Inspectors')
 
+            idf = adf.copy()
+            idf['Assignments']  = idf['Inspectors']
+            idf['Assignments']  = idf['Assignments'].apply(lambda x: list(set(x)))
+            idf['Assignments']  = idf['Assignments'].apply(lambda items: [x for x in items if x != ".Maintenance Dispatcher"])
+            idf['Assignments']  = idf['Assignments'].apply(lambda items: [x for x in items if x != ".Inspector Dispatcher"])
+            idf['Assignments']  = idf['Assignments'].apply(lambda lst: [re.sub(r'\s+', ' ', x).strip() for x in lst])
+            idf                 = idf[['Unit_Code', 'Assignments']]
+
+            temp_idf                 = df.copy()
+            temp_idf['Assignments']  = temp_idf['Assignments'].apply(lambda x: [item for item in x if ' ' in item])
+
+            iea_df = pd.merge(temp_idf, idf, on='Unit_Code', suffixes=('_Liaisons', '_Breezeway_Inspectors'))
+            iea_df['Match'] = iea_df.apply(lambda row: set(row['Assignments_Liaisons']) == set(row['Assignments_Breezeway_Inspectors']), axis=1)
+
+            iea_df = iea_df[iea_df['Match'] == False]
+            iea_df = iea_df.drop(['Match'], axis=1)
+
+            iea_df['Remove'] = iea_df.apply(lambda row: list(set(row['Assignments_Breezeway_Inspectors']) - set(row['Assignments_Liaisons'])), axis=1)
+            iea_df['Add']    = iea_df.apply(lambda row: list(set(row['Assignments_Liaisons']) - set(row['Assignments_Breezeway_Inspectors'])), axis=1)
+
+            st.dataframe(iea_df, hide_index=True)
+            
+
+
+            st.subheader('Default Maintenance')
+
+            mdf = adf.copy()
+            mdf['Assignments']  = mdf['Maintenance']
+            mdf['Assignments']  = mdf['Assignments'].apply(lambda x: list(set(x)))
+            mdf['Assignments']  = mdf['Assignments'].apply(lambda items: [x for x in items if x != ".Maintenance Dispatcher"])
+            mdf['Assignments']  = mdf['Assignments'].apply(lambda items: [x for x in items if x != ".Inspector Dispatcher"])
+            mdf['Assignments']  = mdf['Assignments'].apply(lambda lst: [re.sub(r'\s+', ' ', x).strip() for x in lst])
+            mdf                 = mdf[['Unit_Code', 'Assignments']]
+
+            temp_mdf                 = df.copy()
+            temp_mdf['Assignments']  = temp_mdf['Assignments'].apply(lambda x: [item for item in x if ' ' in item])
+
+            mea_df = pd.merge(temp_mdf, mdf, on='Unit_Code', suffixes=('_Liaisons', '_Breezeway_Maintenance'))
+            mea_df['Match'] = mea_df.apply(lambda row: set(row['Assignments_Liaisons']) == set(row['Assignments_Breezeway_Maintenance']), axis=1)
+
+            mea_df = mea_df[mea_df['Match'] == False]
+            mea_df = mea_df.drop(['Match'], axis=1)
+
+            mea_df['Remove'] = mea_df.apply(lambda row: list(set(row['Assignments_Breezeway_Maintenance']) - set(row['Assignments_Liaisons'])), axis=1)
+            mea_df['Add']    = mea_df.apply(lambda row: list(set(row['Assignments_Liaisons']) - set(row['Assignments_Breezeway_Maintenance'])), axis=1)
+
+            st.dataframe(mea_df, hide_index=True)
+
+
+
+            st.subheader('Property Tags')
+
+            tdf = adf.copy()
+            tdf['Assignments']  = tdf['Tags']
+            tdf['Assignments']  = tdf['Assignments'].apply(lambda x: list(set(x)))
+            tdf['Assignments']  = tdf['Assignments'].apply(lambda items: [x for x in items if "'s Homes" in x])
+            tdf['Assignments']  = tdf['Assignments'].apply(lambda lst: [re.sub(r"'s Homes", '', x).strip() for x in lst])
+            tdf                 = tdf[['Unit_Code', 'Assignments']]
+
+            temp_tdf                 = df.copy()
+            temp_tdf['Assignments']  = temp_tdf['Assignments'].apply(lambda x: [item for item in x if ' ' not in item])
+
+            tea_df = pd.merge(temp_tdf, tdf, on='Unit_Code', suffixes=('_Liaisons', '_Breezeway_Tags'))
+            tea_df['Match'] = tea_df.apply(lambda row: set(row['Assignments_Liaisons']) == set(row['Assignments_Breezeway_Tags']), axis=1)
+
+            tea_df = tea_df[tea_df['Match'] == False]
+            tea_df = tea_df.drop(['Match'], axis=1)
+
+            tea_df['Remove'] = tea_df.apply(lambda row: list(set(row['Assignments_Breezeway_Tags']) - set(row['Assignments_Liaisons'])), axis=1)
+            tea_df['Add']    = tea_df.apply(lambda row: list(set(row['Assignments_Liaisons']) - set(row['Assignments_Breezeway_Tags'])), axis=1)
+
+            st.dataframe(tea_df, hide_index=True)
 
 
 
@@ -181,5 +238,5 @@ with tabs[0]: # Escapia
             ea_df['Remove'] = ea_df.apply(lambda row: list(set(row['Assignments_Smartsheet']) - set(row['Assignments_Liaisons'])), axis=1)
             ea_df['Add']    = ea_df.apply(lambda row: list(set(row['Assignments_Liaisons']) - set(row['Assignments_Smartsheet'])), axis=1)
 
-            st.subheader('Audit')
+            st.header('Audit')
             st.dataframe(ea_df, hide_index=True)
